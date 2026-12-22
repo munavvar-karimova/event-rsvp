@@ -1,5 +1,5 @@
 import sqlite3
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path, Query
@@ -8,7 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from .auth import Conn, User
 from .errors import ApiError, documented
 
-router = APIRouter(prefix="/v1/events", tags=["events"], responses=documented(401, 422))
+router = APIRouter(prefix="/v1/events", tags=["events"], responses=documented(401, 422, 429))
 
 RsvpStatus = Literal["going", "waitlisted"]
 
@@ -16,19 +16,27 @@ RsvpStatus = Literal["going", "waitlisted"]
 EventId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
 
+MAX_AHEAD = timedelta(days=3650)
+
+
 class EventIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     title: str = Field(min_length=1, max_length=120)
     location: str = Field(min_length=1, max_length=200)
-    starts_at: AwareDatetime = Field(description="Must include a time zone and be in the future")
+    starts_at: AwareDatetime = Field(
+        description="Needs a time zone; in the future, at most ten years ahead"
+    )
     capacity: int = Field(ge=1, le=10_000)
 
     @field_validator("starts_at")
     @classmethod
-    def in_future(cls, value: datetime) -> datetime:
-        if value <= datetime.now(UTC):
+    def check_start(cls, value: datetime) -> datetime:
+        now = datetime.now(UTC)
+        if value <= now:
             raise ValueError("must be in the future")
+        if value > now + MAX_AHEAD:
+            raise ValueError("must be at most ten years ahead")
         return value
 
 
@@ -78,7 +86,7 @@ def find_event(conn: sqlite3.Connection, event_id: int) -> sqlite3.Row:
     return row
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, responses=documented(400))
 def create_event(body: EventIn, conn: Conn, user: User) -> Event:
     """Publish an event. The caller becomes its organizer."""
     cursor = conn.execute(

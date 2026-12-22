@@ -31,6 +31,7 @@ def test_create_and_read_event(login, event_body):
         ("starts_at", "tomorrow"),
         ("starts_at", "2099-01-01T10:00:00"),
         ("starts_at", "2020-01-01T10:00:00Z"),
+        ("starts_at", "9999-12-31T23:59:59-10:00"),
         ("organizer", "somebody else"),
     ],
 )
@@ -47,6 +48,14 @@ def test_malformed_json(login):
         "/v1/events", content="{", headers={"Content-Type": "application/json"}
     )
     assert response.status_code == 422
+
+
+def test_body_that_is_not_utf8(login):
+    response = login("leyla").post(
+        "/v1/events", content=b"\xff", headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "bad_request"
 
 
 def test_missing_event(login):

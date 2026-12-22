@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.0.0
+
+- Rate limit per client address, set with `RATE_LIMIT_PER_MINUTE`.
+- `docker-compose.yml` for starting the service with one command.
+- Fixed: a start date near the year 9999 caused a 500 error. Dates are now limited to ten years
+  ahead.
+- Fixed: a request body that is not UTF-8 returns a documented `bad_request` error.
+- Security notes and service level objectives.
+
 ## 0.3.0
 
 - `PUT` and `DELETE /v1/events/{event_id}/rsvp` for joining and leaving an event.
