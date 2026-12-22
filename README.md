@@ -16,3 +16,13 @@ PYTHONPATH=src python -m rsvp
 ```
 
 Run the tests with `pytest`.
+
+## API keys
+
+Create a user, and the command prints the key once:
+
+```
+PYTHONPATH=src python -m rsvp.create_user leyla
+```
+
+Send it in the `X-API-Key` header of every `/v1` request.

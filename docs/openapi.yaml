@@ -2,8 +2,130 @@ openapi: 3.1.0
 info:
   title: Event RSVP Service
   description: Publish events and keep track of who is attending.
-  version: 0.1.0
+  version: 0.2.0
 paths:
+  /v1/events:
+    post:
+      tags:
+      - events
+      summary: Create Event
+      description: Publish an event. The caller becomes its organizer.
+      operationId: create_event_v1_events_post
+      security:
+      - APIKeyHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+    get:
+      tags:
+      - events
+      summary: List Events
+      description: List events that have not started yet, soonest first.
+      operationId: list_events_v1_events_get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+  /v1/events/{event_id}:
+    get:
+      tags:
+      - events
+      summary: Get Event
+      operationId: get_event_v1_events__event_id__get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          title: Event Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
   /health:
     get:
       tags:
@@ -53,6 +175,89 @@ components:
       required:
       - error
       title: ErrorResponse
+    Event:
+      properties:
+        id:
+          type: integer
+          title: Id
+        title:
+          type: string
+          title: Title
+        location:
+          type: string
+          title: Location
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        capacity:
+          type: integer
+          title: Capacity
+        organizer:
+          type: string
+          title: Organizer
+      type: object
+      required:
+      - id
+      - title
+      - location
+      - starts_at
+      - capacity
+      - organizer
+      title: Event
+    EventIn:
+      properties:
+        title:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Title
+        location:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Location
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+          description: Must include a time zone and be in the future
+        capacity:
+          type: integer
+          maximum: 10000.0
+          minimum: 1.0
+          title: Capacity
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      - location
+      - starts_at
+      - capacity
+      title: EventIn
+    EventPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Event'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: EventPage
     FieldError:
       properties:
         field:
@@ -75,3 +280,8 @@ components:
       required:
       - status
       title: Health
+  securitySchemes:
+    APIKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
