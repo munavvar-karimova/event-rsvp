@@ -8,6 +8,7 @@ class Settings:
     port: int
     database_path: str
     log_level: str
+    rate_limit: int
 
 
 def load_settings() -> Settings:
@@ -19,4 +20,5 @@ def load_settings() -> Settings:
         port=int(os.environ.get("PORT", "8000")),
         database_path=os.environ.get("DATABASE_PATH", "rsvp.db"),
         log_level=os.environ.get("LOG_LEVEL", "INFO").upper(),
+        rate_limit=int(os.environ.get("RATE_LIMIT_PER_MINUTE", "120")),
     )

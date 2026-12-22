@@ -9,6 +9,7 @@ from .config import Settings, load_settings
 from .db import connect, init_db
 from .errors import ApiError, documented, register_error_handlers
 from .logs import add_request_logging, setup_logging
+from .ratelimit import add_rate_limit
 
 log = logging.getLogger("rsvp")
 
@@ -21,12 +22,13 @@ def create_app(settings: Settings) -> FastAPI:
     init_db(settings.database_path)
     app = FastAPI(
         title="Event RSVP Service",
-        version="0.3.0",
+        version="1.0.0",
         description="Publish events and keep track of who is attending.",
     )
     app.state.settings = settings
     register_error_handlers(app)
-    add_request_logging(app)
+    add_rate_limit(app, settings.rate_limit)
+    add_request_logging(app)  # added last, so it also logs rejected requests
     app.include_router(events.router)
     app.include_router(rsvps.router)
 

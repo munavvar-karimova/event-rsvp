@@ -16,6 +16,7 @@ def settings(tmp_path):
         port=8000,
         database_path=str(tmp_path / "test.db"),
         log_level="INFO",
+        rate_limit=1000,
     )
 
 

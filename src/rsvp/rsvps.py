@@ -10,7 +10,9 @@ from .errors import ApiError, documented
 from .events import EventId, RsvpStatus, find_event, to_db_time
 
 router = APIRouter(
-    prefix="/v1/events/{event_id}/rsvp", tags=["rsvp"], responses=documented(401, 404, 409, 422)
+    prefix="/v1/events/{event_id}/rsvp",
+    tags=["rsvp"],
+    responses=documented(401, 404, 409, 422, 429),
 )
 
 

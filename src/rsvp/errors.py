@@ -27,7 +27,7 @@ class ApiError(Exception):
         self.message = message
 
 
-HTTP_CODES = {404: "not_found", 405: "method_not_allowed"}
+HTTP_CODES = {400: "bad_request", 404: "not_found", 405: "method_not_allowed"}
 
 
 def error_response(status, code, message, details=(), headers=None) -> JSONResponse:

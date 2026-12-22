@@ -1,0 +1,15 @@
+services:
+  rsvp:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      API_KEY_SECRET: ${API_KEY_SECRET:?set API_KEY_SECRET in .env}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+    volumes:
+      - rsvp-data:/data
+    restart: unless-stopped
+
+volumes:
+  rsvp-data:

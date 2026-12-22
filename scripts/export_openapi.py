@@ -18,6 +18,7 @@ def spec() -> dict:
             port=8000,
             database_path=f"{tmp}/spec.db",
             log_level="INFO",
+            rate_limit=120,
         )
         return create_app(settings).openapi()
 
