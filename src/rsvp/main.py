@@ -4,7 +4,7 @@ import sqlite3
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from . import events
+from . import events, rsvps
 from .config import Settings, load_settings
 from .db import connect, init_db
 from .errors import ApiError, documented, register_error_handlers
@@ -21,13 +21,14 @@ def create_app(settings: Settings) -> FastAPI:
     init_db(settings.database_path)
     app = FastAPI(
         title="Event RSVP Service",
-        version="0.2.0",
+        version="0.3.0",
         description="Publish events and keep track of who is attending.",
     )
     app.state.settings = settings
     register_error_handlers(app)
     add_request_logging(app)
     app.include_router(events.router)
+    app.include_router(rsvps.router)
 
     @app.get("/health", tags=["health"], responses=documented(503))
     def health() -> Health:
