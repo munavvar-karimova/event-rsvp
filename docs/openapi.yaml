@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Event RSVP Service
   description: Publish events and keep track of who is attending.
-  version: 0.2.0
+  version: 0.3.0
 paths:
   /v1/events:
     post:
@@ -89,6 +89,8 @@ paths:
       tags:
       - events
       summary: Get Event
+      description: Show one event with its attendance. Names are visible to the organizer
+        only.
       operationId: get_event_v1_events__event_id__get
       security:
       - APIKeyHeader: []
@@ -107,7 +109,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Event'
+                $ref: '#/components/schemas/EventDetail'
         '401':
           content:
             application/json:
@@ -126,6 +128,100 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Not Found
+  /v1/events/{event_id}/rsvp:
+    put:
+      tags:
+      - rsvp
+      summary: Join Event
+      description: Join an event, or its waiting list when it is full. Safe to repeat.
+      operationId: join_event_v1_events__event_id__rsvp_put
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          title: Event Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rsvp'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+    delete:
+      tags:
+      - rsvp
+      summary: Leave Event
+      description: Cancel attendance. The first person on the waiting list takes the
+        freed place.
+      operationId: leave_event_v1_events__event_id__rsvp_delete
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          title: Event Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
   /health:
     get:
       tags:
@@ -148,6 +244,22 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    Attendee:
+      properties:
+        name:
+          type: string
+          title: Name
+        status:
+          type: string
+          enum:
+          - going
+          - waitlisted
+          title: Status
+      type: object
+      required:
+      - name
+      - status
+      title: Attendee
     ErrorBody:
       properties:
         code:
@@ -205,6 +317,62 @@ components:
       - capacity
       - organizer
       title: Event
+    EventDetail:
+      properties:
+        id:
+          type: integer
+          title: Id
+        title:
+          type: string
+          title: Title
+        location:
+          type: string
+          title: Location
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        capacity:
+          type: integer
+          title: Capacity
+        organizer:
+          type: string
+          title: Organizer
+        going:
+          type: integer
+          title: Going
+        waitlisted:
+          type: integer
+          title: Waitlisted
+        my_status:
+          anyOf:
+          - type: string
+            enum:
+            - going
+            - waitlisted
+          - type: 'null'
+          title: My Status
+        attendees:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/Attendee'
+            type: array
+          - type: 'null'
+          title: Attendees
+          description: Only the organizer sees this list
+      type: object
+      required:
+      - id
+      - title
+      - location
+      - starts_at
+      - capacity
+      - organizer
+      - going
+      - waitlisted
+      - my_status
+      - attendees
+      title: EventDetail
     EventIn:
       properties:
         title:
@@ -280,6 +448,22 @@ components:
       required:
       - status
       title: Health
+    Rsvp:
+      properties:
+        event_id:
+          type: integer
+          title: Event Id
+        status:
+          type: string
+          enum:
+          - going
+          - waitlisted
+          title: Status
+      type: object
+      required:
+      - event_id
+      - status
+      title: Rsvp
   securitySchemes:
     APIKeyHeader:
       type: apiKey

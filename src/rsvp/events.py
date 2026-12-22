@@ -1,6 +1,6 @@
 import sqlite3
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path, Query
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
@@ -9,6 +9,8 @@ from .auth import Conn, User
 from .errors import ApiError, documented
 
 router = APIRouter(prefix="/v1/events", tags=["events"], responses=documented(401, 422))
+
+RsvpStatus = Literal["going", "waitlisted"]
 
 # SQLite integers are 64-bit, larger ids would raise an error in the driver.
 EventId = Annotated[int, Path(ge=1, le=2**63 - 1)]
@@ -37,6 +39,18 @@ class Event(BaseModel):
     starts_at: datetime
     capacity: int
     organizer: str
+
+
+class Attendee(BaseModel):
+    name: str
+    status: RsvpStatus
+
+
+class EventDetail(Event):
+    going: int
+    waitlisted: int
+    my_status: RsvpStatus | None
+    attendees: list[Attendee] | None = Field(description="Only the organizer sees this list")
 
 
 class EventPage(BaseModel):
@@ -93,5 +107,22 @@ def list_events(
 
 
 @router.get("/{event_id}", responses=documented(404))
-def get_event(event_id: EventId, conn: Conn, user: User) -> Event:
-    return Event(**find_event(conn, event_id))
+def get_event(event_id: EventId, conn: Conn, user: User) -> EventDetail:
+    """Show one event with its attendance. Names are visible to the organizer only."""
+    event = find_event(conn, event_id)
+    rsvps = conn.execute(
+        "SELECT r.user_id, u.name, r.status FROM rsvps r JOIN users u ON u.id = r.user_id"
+        " WHERE r.event_id = ? ORDER BY r.id",
+        (event_id,),
+    ).fetchall()
+    statuses = [r["status"] for r in rsvps]
+    attendees = None
+    if event["organizer_id"] == user["id"]:
+        attendees = [Attendee(name=r["name"], status=r["status"]) for r in rsvps]
+    return EventDetail(
+        **event,
+        going=statuses.count("going"),
+        waitlisted=statuses.count("waitlisted"),
+        my_status=next((r["status"] for r in rsvps if r["user_id"] == user["id"]), None),
+        attendees=attendees,
+    )
